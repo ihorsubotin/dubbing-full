@@ -1,0 +1,3 @@
+[submodule "dubbing-backend"]
+	path = dubbing-backend
+	url = https://github.com/ihorsubotin/dubbing-backend.git
