@@ -4,6 +4,8 @@ import os
 from dotenv import load_dotenv
 import json
 from pydub import AudioSegment
+import time
+import shutil
 
 load_dotenv()
 RABBITMQ_URL = os.getenv('RABBITMQ_URL')
@@ -11,12 +13,22 @@ MAIN_SERVICE_URL = os.getenv('MAIN_SERVICE_URL')
 FILE_DIR = os.getenv('FILE_DIR')
 
 def callback(ch, method, properties, body):
+	#Cleaning temporary directory
+	if os.path.isdir(FILE_DIR):
+		shutil.rmtree(FILE_DIR)
+	os.mkdir(FILE_DIR)
 	print(f" [x] Received {body}")
 	obj  = json.loads(body)
-	if obj['pattern'] == 'convert':
-		convert(obj['data'])
-	elif obj['pattern'] == 'render':
-		render(obj['data'])
+	try:
+		if obj['pattern'] == 'convert':
+			convert(obj['data'])
+		elif obj['pattern'] == 'render':
+			render(obj['data'])
+		else:
+			raise 'No pattern was found'
+	except Exception as e: 
+		print('Error on execution')
+		print(e)
 
 def download_by_filename(project, filename):
 	get_url = f"{MAIN_SERVICE_URL}/{project}/audio/{filename}"
@@ -81,15 +93,15 @@ def render(data):
 
 
 if __name__ == '__main__':
-	#Cleaning temporary directory
-	if os.path.isdir(FILE_DIR):
-		for filename in os.listdir(FILE_DIR):
-			file_path = os.path.join(FILE_DIR, filename)
-			os.remove(file_path)
-	else:
-		os.mkdir(FILE_DIR)
 	#Creating RabbitMQ connection
-	connection = pika.BlockingConnection(pika.ConnectionParameters(RABBITMQ_URL))
+	connection = None
+	while True:
+		try:
+			connection = pika.BlockingConnection(pika.ConnectionParameters(RABBITMQ_URL))
+			break
+		except:
+			print("Connection failed, retrying...")
+			time.sleep(5)
 	channel = connection.channel()
 	channel.queue_declare(queue='media', durable=True)
 	channel.basic_consume(queue='media',

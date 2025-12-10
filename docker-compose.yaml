@@ -5,9 +5,10 @@ services:
       - 6379:6379
 
   rabbitmq:
-    image: "rabbitmq:3"
+    image: "rabbitmq:3-management"
     ports:
       - 5672:5672
+      - 15672:15672
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 5s
@@ -16,27 +17,36 @@ services:
 
   ffmpeg-handle:
     build: ./ffmpeg-handler
-    restart: always
+    restart: on-failure
     environment:
       - RABBITMQ_URL=rabbitmq
-      - MAIN_SERVICE_URL="http://backend:3000/internal"
+      - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
       - FILE_DIR=temp
     depends_on:
       rabbitmq:
         condition: service_healthy
-
+  source-separation:
+    build: ./source-separation
+    restart: on-failure
+    environment:
+      - RABBITMQ_URL=rabbitmq
+      - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
+      - FILE_DIR=temp
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
   backend:
     build: ./dubbing-backend
-    restart: always
+    restart: on-failure
     ports:
-      - 3000:3000
+      - 5000:3000
     volumes:
       - ./dubbing-backend/projects:/src/projects
     environment:
       - APP_PORT=3000
-      - PROJECTS_DIR="./projects"
-      - ORIGIN="localhost"
-      - RABBITMQ_URL="amqp://rabitmq:5672"
-      - REDIS_URL="rabitmq"
+      - PROJECTS_DIR=./projects
+      - ORIGIN=localhost
+      - RABBITMQ_URL=amqp://rabitmq:5672
+      - REDIS_URL=rabitmq
     depends_on:
       - rabbitmq
