@@ -53,7 +53,6 @@ def separate(data):
 	voice_files = {'file': open(voiceonly, 'rb')}
 	voice_post_request = requests.post(voice_post_url, files=voice_files)
 	voice_post_request.raise_for_status()
-	print('Voice uploaded')
 	#Upload background
 	backgroundonly = os.path.join(FILE_DIR, 'htdemucs', name, 'no_vocals.wav')
 	background_post_url = f"{MAIN_SERVICE_URL}/{data['project']}/audio/{data['toBackgroundonly']}"

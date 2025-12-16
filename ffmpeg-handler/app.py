@@ -18,6 +18,7 @@ def callback(ch, method, properties, body):
 		shutil.rmtree(FILE_DIR)
 	os.mkdir(FILE_DIR)
 	print(f" [x] Received {body}")
+	#Handle request
 	obj  = json.loads(body)
 	try:
 		if obj['pattern'] == 'convert':
@@ -109,3 +110,4 @@ if __name__ == '__main__':
 		on_message_callback=callback)
 	print(' [*] Waiting for messages')
 	channel.start_consuming()
+

@@ -9,6 +9,7 @@ services:
     ports:
       - 5672:5672
       - 15672:15672
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 5s
@@ -17,27 +18,35 @@ services:
 
   ffmpeg-handle:
     build: ./ffmpeg-handler
-    restart: on-failure
+    restart: unless-stopped
     environment:
       - RABBITMQ_URL=rabbitmq
       - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
       - FILE_DIR=temp
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
   source-separation:
     build: ./source-separation
-    restart: on-failure
+    restart: unless-stopped
     environment:
       - RABBITMQ_URL=rabbitmq
       - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
       - FILE_DIR=temp
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+  speech-recognition:
+    build: ./speech-recognition
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_URL=rabbitmq
+      - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
+      - FILE_DIR=temp
+  speakers-diarisation:
+    build: ./speakers-diarisation
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_URL=rabbitmq
+      - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
+      - FILE_DIR=temp
   backend:
     build: ./dubbing-backend
-    restart: on-failure
+    restart: unless-stopped
     ports:
       - 5000:3000
     volumes:
@@ -50,3 +59,4 @@ services:
       - REDIS_URL=rabitmq
     depends_on:
       - rabbitmq
+      - redis

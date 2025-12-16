@@ -1,0 +1,4 @@
+pyannote.audio
+pika
+requests
+dotenv
