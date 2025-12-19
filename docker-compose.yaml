@@ -44,6 +44,14 @@ services:
       - RABBITMQ_URL=rabbitmq
       - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
       - FILE_DIR=temp
+
+  voice-conversion:
+    build: ./voice-conversion
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_URL=rabbitmq
+      - MAIN_SERVICE_URL=http://192.168.1.103:3000/internal
+      - FILE_DIR=temp
   backend:
     build: ./dubbing-backend
     restart: unless-stopped
@@ -55,8 +63,8 @@ services:
       - APP_PORT=3000
       - PROJECTS_DIR=./projects
       - ORIGIN=localhost
-      - RABBITMQ_URL=amqp://rabitmq:5672
-      - REDIS_URL=rabitmq
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+      - REDIS_URL=redis://redis:6379
     depends_on:
       - rabbitmq
       - redis

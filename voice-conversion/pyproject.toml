@@ -23,7 +23,8 @@ dependencies = [
     "gradio==5.44.1",
 	"pika",
 	"requests",
-	"dotenv"
+	"dotenv",
+	"pydub"
 ]
 
 [project.urls]

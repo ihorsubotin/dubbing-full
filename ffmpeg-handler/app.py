@@ -68,7 +68,7 @@ def render(data):
 	#Loading start file
 	to_aduio = data['mappings'][0]['toAudio']
 	to_info = get_info(data['project'], to_aduio)
-	to_filename = to_info['wav']['fileName']
+	to_filename = to_info.get('backgroundonly', {}).get('fileName') or to_info.get('wav', {}).get('fileName')
 	to_file = download_by_filename(data['project'], to_filename)
 	audio = AudioSegment.from_wav(to_file)
 	#Appling mappings
