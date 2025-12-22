@@ -1,3 +1,6 @@
 [submodule "dubbing-backend"]
 	path = dubbing-backend
 	url = https://github.com/ihorsubotin/dubbing-backend.git
+[submodule "multi-dub"]
+	path = multi-dub
+	url = https://github.com/yaroslavzelenyi/multi-dub.git
