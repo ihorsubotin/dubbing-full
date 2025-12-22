@@ -45,7 +45,7 @@ def separate(data):
 	#Get input file
 	input_file = download_by_filename(data['project'], data['fileName'])
 	#Convert
-	demucs.separate.main(["--two-stems", "vocals", "-n", "htdemucs", "-o", "temp", input_file])
+	demucs.separate.main(["--two-stems", "vocals", "-n", "htdemucs_ft", "-o", "temp", input_file])
 	#Upload voice
 	name = Path(input_file).stem
 	voiceonly = os.path.join(FILE_DIR, 'htdemucs', name, 'vocals.wav')

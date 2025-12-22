@@ -6,6 +6,8 @@ import json
 from pydub import AudioSegment
 import time
 import shutil
+import traceback
+
 
 load_dotenv()
 RABBITMQ_URL = os.getenv('RABBITMQ_URL')
@@ -27,9 +29,9 @@ def callback(ch, method, properties, body):
 			render(obj['data'])
 		else:
 			raise 'No pattern was found'
-	except Exception as e: 
+	except Exception: 
 		print('Error on execution')
-		print(e)
+		traceback.print_exc()
 
 def download_by_filename(project, filename):
 	get_url = f"{MAIN_SERVICE_URL}/{project}/audio/{filename}"
@@ -80,15 +82,27 @@ def render(data):
 		overlay = overlay[mapping['fromStartTime']*1000: mapping['fromEndTime']*1000]
 		audio = audio.overlay(overlay, position=mapping['toStartTime']*1000)
 	#Exporting
-	output_file = os.path.join(FILE_DIR, 'output.'+ data['format'])
-	audio.export(output_file, format=data['format'])
+	output_file = os.path.join(FILE_DIR, 'output.wav')
+	audio.export(output_file, format='wav')
+	format = data['format']
+	if format == 'original':
+		format = to_info['raw']['fileName'].split('.')[-1]
+	print(format)
+	send_file = output_file
+	if format == 'mp4':
+		original = download_by_filename(data['project'], to_info['raw']['fileName'])
+		send_file = os.path.join(FILE_DIR, 'output.' + format)
+		os.system(f"ffmpeg -y -i {original} -i {output_file} -map 1:a -map 0:v -c:v copy {send_file}")
+	elif format != 'wav':
+		send_file = os.path.join(FILE_DIR, 'output.' + format)
+		os.system(f"ffmpeg -y -i {output_file} {send_file}") 
 	#Posting results
 	params = {
 		'samplingRate': audio.frame_rate,
 		'duration': len(audio)*1.0/1000
 	}
 	post_url = f"{MAIN_SERVICE_URL}/{data["project"]}/audio/{data['outputId']}"
-	files = {'file': open(output_file, 'rb')}
+	files = {'file': open(send_file, 'rb')}
 	post_request = requests.post(post_url, files=files, data=params)
 	post_request.raise_for_status()
 

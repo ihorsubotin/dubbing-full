@@ -4,13 +4,10 @@ WORKDIR /src
 
 RUN apt-get update && apt-get install -y ffmpeg
 
-COPY src/ ./src
-COPY pyproject.toml ./
-RUN pip install -e .
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
 
-COPY load.py .
-RUN python load.py
-
-COPY app.py .
+COPY app.py ./
+COPY .env ./
 
 CMD [ "python", "-u", "./app.py"]

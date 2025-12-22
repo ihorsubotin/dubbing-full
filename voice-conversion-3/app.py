@@ -1,21 +1,25 @@
-from chatterbox.vc import ChatterboxVC
-import torch
-import torchaudio
 import pika
 import requests
 import os
 from dotenv import load_dotenv
 import json
-from pathlib import Path
 import time
 import shutil
 from pydub import AudioSegment
 import math
+from elevenlabs.client import ElevenLabs
+import os
+from io import BytesIO
+import traceback
 
 load_dotenv()
 RABBITMQ_URL = os.getenv('RABBITMQ_URL')
 MAIN_SERVICE_URL = os.getenv('MAIN_SERVICE_URL')
 FILE_DIR = os.getenv('FILE_DIR')
+
+elevenlabs = ElevenLabs(
+	api_key=os.getenv("ELEVENLABS_API_KEY"),
+)
 
 def callback(ch, method, properties, body):
 	#Cleaning temporary directory
@@ -31,7 +35,7 @@ def callback(ch, method, properties, body):
 			raise 'No pattern was found'
 	except Exception as e: 
 		print('Error on execution')
-		print(e)
+		traceback.print_exc()
 
 def download_by_filename(project, filename):
 	get_url = f"{MAIN_SERVICE_URL}/{project}/audio/{filename}"
@@ -68,35 +72,37 @@ def convert(data):
 		voice_file = voice_file * repeat
 	output_file = os.path.join(FILE_DIR, 'reference.wav')
 	voice_file.export(output_file)
-	MODEL.set_target_voice(output_file)
-	#Apply for all files
-	for audio in data['aduio']:
-		#Download original
-		dubbed_file = download_by_filename(data['project'], audio['fileName'])
-		#Using model
-		wav = MODEL.generate(
-			audio=dubbed_file,
-		)
-		#Saving result
-		converted_file = os.path.join(FILE_DIR, 'output.wav')
-		torchaudio.save(converted_file, wav, MODEL.sr)
-		#Upload to backend
-		post_url = f"{MAIN_SERVICE_URL}/{data['project']}/audio/{audio['id']}"
-		files = {'file': open(converted_file, 'rb')}
-		post_request = requests.post(post_url, files=files)
-		post_request.raise_for_status()
-
-MODEL = None
+	voice = elevenlabs.voices.ivc.create( 
+		name="My Voice Clone",
+		files=[BytesIO(open(output_file, "rb").read())]			  
+	)
+	try:
+		#Apply for all files
+		for audio in data['aduio']:
+			#Download original
+			dubbed_file = download_by_filename(data['project'], audio['fileName'])
+			#Using model
+			conversion = elevenlabs.speech_to_speech.convert(
+				voice_id=voice.voice_id,
+				audio= BytesIO(open(dubbed_file, "rb").read()),
+				model_id="eleven_multilingual_sts_v2",
+				output_format="mp3_44100_128",
+			)
+			#Saving result
+			converted_file = os.path.join(FILE_DIR, 'output.wav')
+			with open(converted_file, "wb") as f:
+				for chunk in conversion:
+					if chunk: f.write(chunk)
+			#Upload to backend
+			post_url = f"{MAIN_SERVICE_URL}/{data['project']}/audio/{audio['id']}"
+			files = {'file': open(converted_file, 'rb')}
+			post_request = requests.post(post_url, files=files)
+			post_request.raise_for_status()
+	except Exception:
+		traceback.print_exc()
+	elevenlabs.voices.delete(voice_id=voice.voice_id)
 
 if __name__ == '__main__':
-	#Load model
-	if torch.cuda.is_available():
-		device = "cuda"
-	elif torch.backends.mps.is_available():
-		device = "mps"
-	else:
-		device = "cpu"
-	MODEL = ChatterboxVC.from_pretrained(device)
 	#Creating RabbitMQ connection
 	connection = None
 	while True:

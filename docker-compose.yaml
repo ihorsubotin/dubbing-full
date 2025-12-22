@@ -46,7 +46,7 @@ services:
       - FILE_DIR=temp
 
   voice-conversion:
-    build: ./voice-conversion
+    build: ./voice-conversion-3
     restart: unless-stopped
     environment:
       - RABBITMQ_URL=rabbitmq
